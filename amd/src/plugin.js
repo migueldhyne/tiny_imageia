@@ -202,9 +202,11 @@ function buildModelCard(m) {
     const info = modelInfo[m];
     const strengths = info.strengths.map(s => `<li style="margin:2px 0;">\u2713 ${s}</li>`).join('');
     return `
-    <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px 14px;font-size:.82rem;color:#374151;line-height:1.5;">
+    <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px 14px;
+      font-size:.82rem;color:#374151;line-height:1.5;">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
-        <span style="background:${info.badgeColor};color:#fff;font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:99px;">${info.badge}</span>
+        <span style="background:${info.badgeColor};color:#fff;font-size:.7rem;font-weight:700;
+          padding:2px 8px;border-radius:99px;">${info.badge}</span>
         <strong style="font-size:.88rem;">${m}</strong>
       </div>
       <p style="margin:0 0 6px;">${info.description}</p>
@@ -247,18 +249,14 @@ function buildQualityOptions(m) {
  */
 function buildBankOptions() {
     const promptBank = getPromptBank();
-    let html = `<option value="">${T.select_prompt}</option>`;
-    for (const [subject, topics] of Object.entries(promptBank)) {
-        html += `<optgroup label="${subject}">`;
-        for (const [topic, prompts] of Object.entries(topics)) {
-            prompts.forEach(p => {
-                const label = p.substring(0, 65).replace(/"/g, '&quot;') + '\u2026';
-                html += `<option value="${p.replace(/"/g, '&quot;')}">${topic} \u2014 ${label}</option>`;
-            });
-        }
-        html += '</optgroup>';
-    }
-    return html;
+    const groups = Object.entries(promptBank).map(([subject, topics]) => {
+        const options = Object.entries(topics).flatMap(([topic, prompts]) => prompts.map(p => {
+            const label = p.substring(0, 65).replace(/"/g, '&quot;') + '\u2026';
+            return `<option value="${p.replace(/"/g, '&quot;')}">${topic} \u2014 ${label}</option>`;
+        })).join('');
+        return `<optgroup label="${subject}">${options}</optgroup>`;
+    }).join('');
+    return `<option value="">${T.select_prompt}</option>${groups}`;
 }
 
 /**
@@ -270,7 +268,8 @@ function buildBankOptions() {
 function buildCostTab() {
     return `
   <div>
-    <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:14px 16px;margin-bottom:18px;font-size:.85rem;color:#92400e;line-height:1.6;">
+    <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:14px 16px;margin-bottom:18px;
+      font-size:.85rem;color:#92400e;line-height:1.6;">
       <strong>\u2139\ufe0f ${T.cost_why_title}</strong><br>${T.cost_why_body}
     </div>
     <h3 style="font-size:.95rem;color:#111;margin:0 0 8px;">\ud83d\udcca ${T.cost_how_title}</h3>
@@ -310,17 +309,20 @@ function buildCostTab() {
     <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:14px 16px;margin-bottom:18px;">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
         <div>
-          <label style="font-size:.82rem;font-weight:600;color:#374151;display:block;margin-bottom:4px;" for="sim-teachers">${T.sim_teachers}</label>
+          <label style="font-size:.82rem;font-weight:600;color:#374151;display:block;margin-bottom:4px;"
+            for="sim-teachers">${T.sim_teachers}</label>
           <input type="number" id="sim-teachers" value="5" min="1" max="500"
             style="width:100%;padding:7px;border:1px solid #d1d5db;border-radius:6px;font-size:.85rem;box-sizing:border-box;">
         </div>
         <div>
-          <label style="font-size:.82rem;font-weight:600;color:#374151;display:block;margin-bottom:4px;" for="sim-images">${T.sim_images}</label>
+          <label style="font-size:.82rem;font-weight:600;color:#374151;display:block;margin-bottom:4px;"
+            for="sim-images">${T.sim_images}</label>
           <input type="number" id="sim-images" value="10" min="1" max="1000"
             style="width:100%;padding:7px;border:1px solid #d1d5db;border-radius:6px;font-size:.85rem;box-sizing:border-box;">
         </div>
         <div>
-          <label style="font-size:.82rem;font-weight:600;color:#374151;display:block;margin-bottom:4px;" for="sim-model">${T.sim_model}</label>
+          <label style="font-size:.82rem;font-weight:600;color:#374151;display:block;margin-bottom:4px;"
+            for="sim-model">${T.sim_model}</label>
           <select id="sim-model" style="width:100%;padding:7px;border:1px solid #d1d5db;border-radius:6px;font-size:.85rem;">
             <option value="gpt-image-2-medium">${T.sim_opt_medium}</option>
             <option value="gpt-image-2-low">${T.sim_opt_low}</option>
@@ -328,12 +330,14 @@ function buildCostTab() {
           </select>
         </div>
         <div>
-          <label style="font-size:.82rem;font-weight:600;color:#374151;display:block;margin-bottom:4px;" for="sim-weeks">${T.sim_weeks}</label>
+          <label style="font-size:.82rem;font-weight:600;color:#374151;display:block;margin-bottom:4px;"
+            for="sim-weeks">${T.sim_weeks}</label>
           <input type="number" id="sim-weeks" value="36" min="1" max="52"
             style="width:100%;padding:7px;border:1px solid #d1d5db;border-radius:6px;font-size:.85rem;box-sizing:border-box;">
         </div>
       </div>
-      <button id="sim-calc" style="width:100%;padding:9px;background:#374151;color:#fff;border:none;border-radius:7px;font-weight:600;cursor:pointer;font-size:.88rem;">
+      <button id="sim-calc" style="width:100%;padding:9px;background:#374151;color:#fff;border:none;border-radius:7px;
+        font-weight:600;cursor:pointer;font-size:.88rem;">
         ${T.sim_btn}
       </button>
       <div id="sim-result" style="display:none;margin-top:12px;"></div>
@@ -358,11 +362,13 @@ function buildCostTab() {
 function buildTipsTab() {
     return `
   <div>
-    <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:12px 16px;margin-bottom:16px;font-size:.83rem;color:#14532d;line-height:1.6;">
+    <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:12px 16px;margin-bottom:16px;
+      font-size:.83rem;color:#14532d;line-height:1.6;">
       <strong>\ud83c\udfaf ${T.tips_goal}</strong>
     </div>
     <h3 style="font-size:.9rem;color:#111;margin:0 0 8px;">\ud83c\udfd7\ufe0f ${T.tips_struct_title}</h3>
-    <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px 14px;font-size:.82rem;color:#374151;line-height:1.7;margin-bottom:16px;">
+    <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px 14px;font-size:.82rem;
+      color:#374151;line-height:1.7;margin-bottom:16px;">
       ${T.tips_struct_body}
       <br><br>
       <em>${T.tips_example_label}</em><br>
@@ -372,12 +378,14 @@ function buildTipsTab() {
     <table style="width:100%;border-collapse:collapse;font-size:.82rem;margin-bottom:16px;">
       <thead>
         <tr>
-          <th style="padding:8px 10px;background:#f0fdf4;border:1px solid #e5e7eb;color:#14532d;text-align:left;">\u2705 ${T.tips_do_col}</th>
-          <th style="padding:8px 10px;background:#fef2f2;border:1px solid #e5e7eb;color:#7f1d1d;text-align:left;">\u274c ${T.tips_dont_col}</th>
+          <th style="padding:8px 10px;background:#f0fdf4;border:1px solid #e5e7eb;color:#14532d;text-align:left;">
+            \u2705 ${T.tips_do_col}</th>
+          <th style="padding:8px 10px;background:#fef2f2;border:1px solid #e5e7eb;color:#7f1d1d;text-align:left;">
+            \u274c ${T.tips_dont_col}</th>
         </tr>
       </thead>
       <tbody>
-        ${[1,2,3,4,5,6].map((n, i) => `
+        ${[1, 2, 3, 4, 5, 6].map((n, i) => `
         <tr${i % 2 ? ' style="background:#fafafa;"' : ''}>
           <td style="padding:8px 10px;border:1px solid #e5e7eb;">${T['tips_do_' + n]}</td>
           <td style="padding:8px 10px;border:1px solid #e5e7eb;">${T['tips_dont_' + n]}</td>
@@ -403,7 +411,8 @@ function buildTipsTab() {
         <span style="color:#6b7280;">${T.tips_kw_const_val}</span>
       </div>
     </div>
-    <div style="background:#eff6ff;border-left:4px solid #2563eb;border-radius:5px;padding:10px 14px;font-size:.82rem;color:#1e3a5f;line-height:1.6;">
+    <div style="background:#eff6ff;border-left:4px solid #2563eb;border-radius:5px;padding:10px 14px;
+      font-size:.82rem;color:#1e3a5f;line-height:1.6;">
       <strong>\ud83d\udd04 ${T.tips_iter_title}:</strong> ${T.tips_iter_body}
     </div>
   </div>`;
@@ -452,13 +461,13 @@ async function openImageIADialog(editor, configured) {
     // Build the template context — dynamic HTML sections are passed as context variables.
     const templateContext = {
         promptplaceholder: T.prompt_placeholder,
-        bankoptions:       buildBankOptions(),
-        modelcard:         buildModelCard('gpt-image-2'),
-        sizeoptions:       buildSizeOptions('gpt-image-2'),
-        qualityoptions:    buildQualityOptions('gpt-image-2'),
-        modeltip:          modelInfo['gpt-image-2'].tip,
-        costtab:           buildCostTab(),
-        tipstab:           buildTipsTab(),
+        bankoptions: buildBankOptions(),
+        modelcard: buildModelCard('gpt-image-2'),
+        sizeoptions: buildSizeOptions('gpt-image-2'),
+        qualityoptions: buildQualityOptions('gpt-image-2'),
+        modeltip: modelInfo['gpt-image-2'].tip,
+        costtab: buildCostTab(),
+        tipstab: buildTipsTab(),
     };
 
     // Render the Mustache template and inject into the DOM.
@@ -470,41 +479,65 @@ async function openImageIADialog(editor, configured) {
     const $ = id => document.getElementById(id);
 
     // Element references.
-    const overlay      = $('imageia-overlay');
-    const bankSelect   = $('imageia-bank');
-    const promptTA     = $('imageia-prompt');
-    const genBtn       = $('imageia-generate');
-    const resultDiv    = $('imageia-result');
-    const loadingDiv   = $('imageia-loading');
+    const overlay = $('imageia-overlay');
+    const bankSelect = $('imageia-bank');
+    const promptTA = $('imageia-prompt');
+    const genBtn = $('imageia-generate');
+    const resultDiv = $('imageia-result');
+    const loadingDiv = $('imageia-loading');
     const loadingLabel = $('loading-model-label');
-    const errorDiv     = $('imageia-error');
-    const imgEl        = $('imageia-img');
-    const actionsDiv   = $('imageia-actions');
-    const insertBtn    = $('imageia-insert');
-    const downloadA    = $('imageia-download');
-    const regenBtn     = $('imageia-regenerate');
-    const modelCard    = $('imageia-model-card');
-    const tipDiv       = $('imageia-tip');
-    const promptUsed   = $('imageia-prompt-used');
-    const sizeSelect   = $('imageia-size');
-    const qualSelect   = $('imageia-quality');
-    const costBox      = $('cost-estimate-value');
+    const errorDiv = $('imageia-error');
+    const imgEl = $('imageia-img');
+    const actionsDiv = $('imageia-actions');
+    const insertBtn = $('imageia-insert');
+    const downloadA = $('imageia-download');
+    const regenBtn = $('imageia-regenerate');
+    const modelCard = $('imageia-model-card');
+    const tipDiv = $('imageia-tip');
+    const promptUsed = $('imageia-prompt-used');
+    const sizeSelect = $('imageia-size');
+    const qualSelect = $('imageia-quality');
+    const costBox = $('cost-estimate-value');
 
+    /**
+     * Return the currently selected model key.
+     *
+     * @returns {string} Selected model key.
+     */
     function getModel() {
         return wrapper.querySelector('input[name="imageia-model"]:checked').value;
     }
 
-    // Update the estimated cost display when quality changes.
+    /**
+     * Return the visual tier (border/background/text colours) for a given cost.
+     *
+     * @param {number} cost Estimated cost in dollars.
+     * @returns {Object} Colour tier with border, background and text colours.
+     */
+    function getCostTier(cost) {
+        if (cost < 0.01) {
+            return {border: '#bbf7d0', background: '#f0fdf4', text: '#059669'};
+        }
+        if (cost < 0.1) {
+            return {border: '#ddd6fe', background: '#f5f3ff', text: '#7c3aed'};
+        }
+        return {border: '#fecaca', background: '#fef2f2', text: '#dc2626'};
+    }
+
+    /**
+     * Update the estimated cost display when quality changes.
+     */
     function updateCostEstimate() {
-        const m    = getModel();
-        const q    = qualSelect.value;
+        const m = getModel();
+        const q = qualSelect.value;
         const cost = COST_MAP[m]?.[q];
         if (cost !== undefined) {
             costBox.textContent = `\u2248 ${cost.toFixed(3)} $`;
+            const tier = getCostTier(cost);
             const box = $('cost-estimate-box');
-            box.style.borderColor = cost < 0.01 ? '#bbf7d0' : cost < 0.1 ? '#ddd6fe' : '#fecaca';
-            box.style.background  = cost < 0.01 ? '#f0fdf4' : cost < 0.1 ? '#f5f3ff' : '#fef2f2';
-            costBox.style.color   = cost < 0.01 ? '#059669' : cost < 0.1 ? '#7c3aed' : '#dc2626';
+            box.style.borderColor = tier.border;
+            box.style.background = tier.background;
+            costBox.style.color = tier.text;
         }
     }
 
@@ -513,36 +546,41 @@ async function openImageIADialog(editor, configured) {
     // Update card and options when the user switches models.
     wrapper.querySelectorAll('input[name="imageia-model"]').forEach(radio => {
         radio.addEventListener('change', () => {
-            const m    = radio.value;
+            const m = radio.value;
             const info = modelInfo[m];
-            $('lbl-gpt2').style.border     = m === 'gpt-image-2' ? '2px solid #7c3aed' : '2px solid #e5e7eb';
+            $('lbl-gpt2').style.border = m === 'gpt-image-2' ? '2px solid #7c3aed' : '2px solid #e5e7eb';
             $('lbl-gpt2').style.background = m === 'gpt-image-2' ? '#faf5ff' : '#f9fafb';
             // These fragments are built entirely from lang strings (T.*) and
             // static option values — no user input is injected.
-            modelCard.innerHTML   = buildModelCard(m);
-            sizeSelect.innerHTML  = buildSizeOptions(m);
-            qualSelect.innerHTML  = buildQualityOptions(m);
-            tipDiv.style.background  = info.tipBg;
+            modelCard.innerHTML = buildModelCard(m);
+            sizeSelect.innerHTML = buildSizeOptions(m);
+            qualSelect.innerHTML = buildQualityOptions(m);
+            tipDiv.style.background = info.tipBg;
             tipDiv.style.borderColor = info.tipBorder;
-            tipDiv.innerHTML = info.tip; // info.tip comes from T.model_tip (lang string)
-            genBtn.style.background  = info.gradient;
+            // Info.tip comes from the T.model_tip lang string.
+            tipDiv.innerHTML = info.tip;
+            genBtn.style.background = info.gradient;
             updateCostEstimate();
         });
     });
 
-    // Tab switching.
+    /**
+     * Switch the active tab in the dialog.
+     *
+     * @param {string} name Tab name ('generate', 'cost' or 'tips').
+     */
     function switchTab(name) {
         ['generate', 'cost', 'tips'].forEach(t => {
             const content = $(`tab-${t}`);
-            const btn     = $(`tab-btn-${t}`);
-            const active  = t === name;
+            const btn = $(`tab-btn-${t}`);
+            const active = t === name;
             if (content) {
                 content.style.display = active ? 'block' : 'none';
             }
             if (btn) {
                 btn.style.borderBottom = active ? '3px solid #7c3aed' : '3px solid transparent';
-                btn.style.fontWeight   = active ? '700' : '500';
-                btn.style.color        = active ? '#7c3aed' : '#6b7280';
+                btn.style.fontWeight = active ? '700' : '500';
+                btn.style.color = active ? '#7c3aed' : '#6b7280';
                 btn.setAttribute('aria-selected', active ? 'true' : 'false');
             }
         });
@@ -555,13 +593,29 @@ async function openImageIADialog(editor, configured) {
         }
     });
 
+    /**
+     * Return the colour associated with a yearly budget estimate.
+     *
+     * @param {number} perYear Estimated yearly cost in dollars.
+     * @returns {string} CSS colour.
+     */
+    function getBudgetColor(perYear) {
+        if (perYear < 50) {
+            return '#059669';
+        }
+        if (perYear < 200) {
+            return '#d97706';
+        }
+        return '#dc2626';
+    }
+
     // Budget simulator calculation.
     const simCalc = $('sim-calc');
     if (simCalc) {
         simCalc.addEventListener('click', () => {
             const teachers = parseInt($('sim-teachers').value) || 5;
-            const images   = parseInt($('sim-images').value)   || 10;
-            const weeks    = parseInt($('sim-weeks').value)    || 36;
+            const images = parseInt($('sim-images').value) || 10;
+            const weeks = parseInt($('sim-weeks').value) || 36;
             const modelKey = $('sim-model').value;
 
             const costPerImage = {
@@ -570,11 +624,11 @@ async function openImageIADialog(editor, configured) {
                 'gpt-image-2-high':   0.211,
             }[modelKey] || 0.053;
 
-            const perWeek  = teachers * images * costPerImage;
+            const perWeek = teachers * images * costPerImage;
             const perMonth = perWeek * (weeks / 12);
-            const perYear  = perWeek * weeks;
-            const fmt      = n => n.toFixed(2);
-            const color    = perYear < 50 ? '#059669' : perYear < 200 ? '#d97706' : '#dc2626';
+            const perYear = perWeek * weeks;
+            const fmt = n => n.toFixed(2);
+            const color = getBudgetColor(perYear);
 
             $('sim-result').style.display = 'block';
             // Simulator result: built from numeric calculations and T.* lang strings only.
@@ -618,7 +672,11 @@ async function openImageIADialog(editor, configured) {
         }
     });
 
-    // Image generation via the External Service (tiny_imageia_generate_image).
+    /**
+     * Generate an image via the External Service (tiny_imageia_generate_image).
+     *
+     * @returns {Promise<void>}
+     */
     async function generate() {
         const prompt = promptTA.value.trim();
         if (!prompt) {
@@ -630,23 +688,23 @@ async function openImageIADialog(editor, configured) {
             return;
         }
 
-        const m       = getModel();
-        const size    = sizeSelect.value;
+        const m = getModel();
+        const size = sizeSelect.value;
         const quality = qualSelect.value;
 
-        resultDiv.style.display  = 'block';
+        resultDiv.style.display = 'block';
         loadingDiv.style.display = 'block';
         loadingLabel.style.color = getModelInfo()[m].badgeColor;
-        errorDiv.style.display   = 'none';
-        imgEl.style.display      = 'none';
+        errorDiv.style.display = 'none';
+        imgEl.style.display = 'none';
         actionsDiv.style.display = 'none';
         promptUsed.style.display = 'none';
-        genBtn.disabled          = true;
-        genBtn.style.opacity     = '0.65';
+        genBtn.disabled = true;
+        genBtn.style.opacity = '0.65';
 
         try {
             const request = buildImageRequest(m, prompt, size, quality);
-            const result  = await Ajax.call([{
+            const result = await Ajax.call([{
                 methodname: 'tiny_imageia_generate_image',
                 args: {
                     prompt:  request.prompt,
@@ -657,19 +715,19 @@ async function openImageIADialog(editor, configured) {
                 },
             }])[0];
 
-            // result.b64_json is the raw base64 string returned directly by the
+            // The b64_json field is the raw base64 string returned directly by the
             // External Service — no JSON.parse needed, avoiding truncation issues
             // with large image payloads.
             const src = `data:image/png;base64,${result.b64_json}`;
-            imgEl.src  = src;
-            imgEl.style.display      = 'block';
-            downloadA.href           = src;
+            imgEl.src = src;
+            imgEl.style.display = 'block';
+            downloadA.href = src;
             actionsDiv.style.display = 'flex';
 
             const rev = result.revised_prompt;
             if (rev) {
                 promptUsed.style.display = 'block';
-                promptUsed.textContent   = `${T.prompt_used_prefix} "${rev.substring(0, 140)}\u2026"`;
+                promptUsed.textContent = `${T.prompt_used_prefix} "${rev.substring(0, 140)}\u2026"`;
             }
 
         } catch (err) {
@@ -688,8 +746,8 @@ async function openImageIADialog(editor, configured) {
             errorDiv.style.display = 'block';
         } finally {
             loadingDiv.style.display = 'none';
-            genBtn.disabled          = false;
-            genBtn.style.opacity     = '1';
+            genBtn.disabled = false;
+            genBtn.style.opacity = '1';
         }
     }
 
@@ -717,7 +775,8 @@ const setupCommands = (editor, buttonTitle) => {
     editor.ui.registry.addIcon('imageia',
             '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">'
             + '<rect x="1" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.7" fill="none"/>'
-            + '<path d="M1 13 L5.5 8 L9 11 L12 9 L19 13" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" fill="none"/>'
+            + '<path d="M1 13 L5.5 8 L9 11 L12 9 L19 13" stroke="currentColor" stroke-width="1.5" '
+            + 'stroke-linejoin="round" fill="none"/>'
             + '<circle cx="5.5" cy="10" r="1.5" fill="currentColor"/>'
             + '<path d="M20 0.5 L21.1 3.4 L24 4.5 L21.1 5.6 L20 8.5 L18.9 5.6 L16 4.5 L18.9 3.4 Z" fill="currentColor"/>'
             + '<circle cx="23" cy="9.5" r="1" fill="currentColor" opacity="0.6"/>'
@@ -735,7 +794,7 @@ const setupCommands = (editor, buttonTitle) => {
     });
 };
 
-export default new Promise(async(resolve) => {
+export default (async() => {
     const [tinyMCE, pluginMetadata] = await Promise.all([
         getTinyMCE(),
         getPluginMetadata(component, pluginName),
@@ -752,5 +811,5 @@ export default new Promise(async(resolve) => {
         return pluginMetadata;
     });
 
-    resolve([pluginName, Configuration]);
-});
+    return [pluginName, Configuration];
+})();
