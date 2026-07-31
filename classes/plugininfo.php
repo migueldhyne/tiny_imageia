@@ -99,9 +99,21 @@ class plugininfo extends plugin implements plugin_with_buttons, plugin_with_conf
         array $fpoptions,
         ?editor $editor = null
     ): array {
+        $watermarkmode = get_config('tiny_imageia', 'watermarkmode');
+        if (!in_array($watermarkmode, ['disabled', 'optional_off', 'optional_on', 'forced'], true)) {
+            $watermarkmode = 'optional_on';
+        }
+
+        $watermarktext = trim((string) get_config('tiny_imageia', 'watermarktext'));
+        if ($watermarktext === '') {
+            $watermarktext = get_string('watermark_default_text', 'tiny_imageia');
+        }
+
         return [
             'configured' => !empty(get_config('tiny_imageia', 'apikey')) ? '1' : '0',
             'contextid' => (string) $context->id,
+            'watermarkmode' => $watermarkmode,
+            'watermarktext' => $watermarktext,
         ];
     }
 }

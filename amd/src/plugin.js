@@ -29,7 +29,13 @@
 import {getTinyMCE} from 'editor_tiny/loader';
 import {getPluginMetadata} from 'editor_tiny/utils';
 import {component, pluginName, buttonName, menuItemName} from './common';
-import {register as registerOptions, isConfigured, getContextId} from './options';
+import {
+    register as registerOptions,
+    isConfigured,
+    getContextId,
+    getWatermarkMode,
+    getWatermarkText,
+} from './options';
 import * as Configuration from './configuration';
 import {get_strings as getStrings} from 'core/str';
 import Ajax from 'core/ajax';
@@ -70,6 +76,7 @@ const STRING_KEYS = [
     'tips_kw_const', 'tips_kw_const_val', 'tips_kw_diag', 'tips_kw_diag_val',
     'tips_kw_illus', 'tips_kw_illus_val', 'tips_kw_photo', 'tips_kw_photo_val',
     'tips_kw_title', 'tips_struct_body', 'tips_struct_title',
+    'watermark_alt_suffix', 'watermark_checkbox', 'watermark_default_text', 'watermark_forced_note',
     'topic_alg', 'topic_art', 'topic_bio', 'topic_chem', 'topic_cs',
     'topic_en', 'topic_fr', 'topic_geo', 'topic_geom', 'topic_hist', 'topic_phys',
     'prompt_bio_1', 'prompt_bio_2', 'prompt_bio_3', 'prompt_bio_4', 'prompt_bio_5',
@@ -443,6 +450,91 @@ function buildImageRequest(model, prompt, size, quality) {
 }
 
 // ---------------------------------------------------------------------------
+// AI disclosure watermark
+// ---------------------------------------------------------------------------
+
+/**
+ * Draw a rounded rectangle path on a canvas context.
+ *
+ * @param {CanvasRenderingContext2D} ctx Canvas 2D context.
+ * @param {number} x      Left coordinate.
+ * @param {number} y      Top coordinate.
+ * @param {number} w      Width.
+ * @param {number} h      Height.
+ * @param {number} radius Corner radius.
+ */
+function roundedRect(ctx, x, y, w, h, radius) {
+    const r = Math.min(radius, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+}
+
+/**
+ * Burn a small AI-disclosure label into the bottom-right corner of an image.
+ *
+ * The source is always a data: URI produced by this plugin, so the canvas is
+ * never tainted and toDataURL() is safe to call.
+ *
+ * @param {string} dataUrl Source image as a data: URI.
+ * @param {string} text    Disclosure text to draw.
+ * @returns {Promise<string>} Watermarked image as a PNG data: URI.
+ */
+function applyWatermark(dataUrl, text) {
+    return new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => {
+            try {
+                const canvas = document.createElement('canvas');
+                canvas.width = img.width;
+                canvas.height = img.height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0);
+
+                // Scale the label with the image, but keep it small and legible.
+                const fontSize = Math.max(11, Math.round(img.width * 0.018));
+                const padX = Math.round(fontSize * 0.7);
+                const padY = Math.round(fontSize * 0.45);
+                const margin = Math.round(fontSize * 0.8);
+
+                ctx.font = `600 ${fontSize}px Helvetica, Arial, sans-serif`;
+                ctx.textBaseline = 'middle';
+                ctx.textAlign = 'left';
+
+                const textWidth = ctx.measureText(text).width;
+                const boxW = textWidth + padX * 2;
+                const boxH = fontSize + padY * 2;
+                const boxX = img.width - boxW - margin;
+                const boxY = img.height - boxH - margin;
+
+                // Translucent dark pill so the label stays readable on any image.
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                roundedRect(ctx, boxX, boxY, boxW, boxH, Math.round(boxH / 2));
+                ctx.fill();
+
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+                ctx.fillText(text, boxX + padX, boxY + boxH / 2);
+
+                resolve(canvas.toDataURL('image/png'));
+            } catch (e) {
+                // Never block insertion because of a rendering failure.
+                resolve(dataUrl);
+            }
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+    });
+}
+
+// ---------------------------------------------------------------------------
 // Dialog
 // ---------------------------------------------------------------------------
 
@@ -498,6 +590,59 @@ async function openImageIADialog(editor, configured) {
     const sizeSelect = $('imageia-size');
     const qualSelect = $('imageia-quality');
     const costBox = $('cost-estimate-value');
+    const wmRow = $('imageia-watermark-row');
+    const wmCheckbox = $('imageia-watermark');
+    const wmForcedNote = $('imageia-watermark-forced');
+
+    // AI-disclosure watermark configuration (site level).
+    const wmMode = getWatermarkMode(editor);
+    const wmText = getWatermarkText(editor) || T.watermark_default_text;
+
+    // Initialise the checkbox from the admin-defined mode.
+    if (wmMode === 'disabled') {
+        wmRow.style.display = 'none';
+    } else {
+        wmCheckbox.checked = (wmMode === 'optional_on' || wmMode === 'forced');
+        if (wmMode === 'forced') {
+            wmCheckbox.disabled = true;
+            wmForcedNote.style.display = 'inline';
+        }
+    }
+
+    // Cache of the watermarked variant for the current image.
+    let wmCache = null;
+
+    /**
+     * Whether the disclosure watermark must be burned into the image.
+     * Re-read from the admin mode at call time so that tampering with the
+     * checkbox in the DOM cannot bypass a forced watermark.
+     *
+     * @returns {boolean} True when the watermark must be applied.
+     */
+    function mustWatermark() {
+        if (wmMode === 'forced') {
+            return true;
+        }
+        if (wmMode === 'disabled') {
+            return false;
+        }
+        return wmCheckbox.checked;
+    }
+
+    /**
+     * Return the image to deliver (insert or download), watermarked if required.
+     *
+     * @returns {Promise<string>} Image as a data: URI.
+     */
+    async function getDeliverableSrc() {
+        if (!mustWatermark()) {
+            return imgEl.src;
+        }
+        if (wmCache === null) {
+            wmCache = await applyWatermark(imgEl.src, wmText);
+        }
+        return wmCache;
+    }
 
     /**
      * Return the currently selected model key.
@@ -723,6 +868,11 @@ async function openImageIADialog(editor, configured) {
             imgEl.style.display = 'block';
             downloadA.href = src;
             actionsDiv.style.display = 'flex';
+            // A new image invalidates any previously watermarked variant.
+            wmCache = null;
+            if (wmMode !== 'disabled') {
+                wmRow.style.display = 'flex';
+            }
 
             const rev = result.revised_prompt;
             if (rev) {
@@ -755,13 +905,39 @@ async function openImageIADialog(editor, configured) {
     regenBtn.addEventListener('click', generate);
 
     // Insert the generated image into the TinyMCE editor.
-    insertBtn.addEventListener('click', () => {
-        if (imgEl.src) {
+    insertBtn.addEventListener('click', async() => {
+        if (!imgEl.src) {
+            return;
+        }
+        insertBtn.disabled = true;
+        try {
+            const src = await getDeliverableSrc();
+            // Machine-readable AI disclosure is always emitted, independently of
+            // the visual watermark, so that a cropped image remains identifiable.
+            const alt = `${T.img_alt} \u2014 ${T.watermark_alt_suffix}`;
             editor.insertContent(
-                `<img src="${imgEl.src}" alt="${T.img_alt}" style="max-width:100%;height:auto;border-radius:4px;" />`
+                `<img src="${src}" alt="${alt}" data-ai-generated="openai:gpt-image-2"`
+                + ` style="max-width:100%;height:auto;border-radius:4px;" />`
             );
             document.body.removeChild(wrapper);
+        } finally {
+            insertBtn.disabled = false;
         }
+    });
+
+    // Download the generated image, watermarked if required.
+    downloadA.addEventListener('click', async(e) => {
+        if (!imgEl.src) {
+            return;
+        }
+        e.preventDefault();
+        const src = await getDeliverableSrc();
+        const tmp = document.createElement('a');
+        tmp.href = src;
+        tmp.download = 'image-pedagogique-ia.png';
+        document.body.appendChild(tmp);
+        tmp.click();
+        document.body.removeChild(tmp);
     });
 
     updateCostEstimate();

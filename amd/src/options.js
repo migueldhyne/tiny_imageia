@@ -25,12 +25,20 @@ import {pluginName} from './common';
 
 const configuredOptionName = getPluginOptionName(pluginName, 'configured');
 const contextIdOptionName = getPluginOptionName(pluginName, 'contextid');
+const watermarkModeOptionName = getPluginOptionName(pluginName, 'watermarkmode');
+const watermarkTextOptionName = getPluginOptionName(pluginName, 'watermarktext');
 
 export const register = (editor) => {
     editor.options.register(configuredOptionName, {processor: 'string'});
     editor.options.register(contextIdOptionName, {processor: 'string'});
+    editor.options.register(watermarkModeOptionName, {processor: 'string'});
+    editor.options.register(watermarkTextOptionName, {processor: 'string'});
 };
 
 export const isConfigured = (editor) => editor.options.get(configuredOptionName) === '1';
 
 export const getContextId = (editor) => editor.options.get(contextIdOptionName) || '0';
+
+export const getWatermarkMode = (editor) => editor.options.get(watermarkModeOptionName) || 'optional_on';
+
+export const getWatermarkText = (editor) => editor.options.get(watermarkTextOptionName) || '';

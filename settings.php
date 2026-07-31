@@ -31,4 +31,32 @@ if ($hassiteconfig) {
         get_string('apikey_desc', 'tiny_imageia'),
         ''
     ));
+
+    $settings->add(new admin_setting_heading(
+        'tiny_imageia/watermarkheading',
+        get_string('watermark_heading', 'tiny_imageia'),
+        get_string('watermark_heading_desc', 'tiny_imageia')
+    ));
+
+    $settings->add(new admin_setting_configselect(
+        'tiny_imageia/watermarkmode',
+        get_string('watermarkmode', 'tiny_imageia'),
+        get_string('watermarkmode_desc', 'tiny_imageia'),
+        'optional_on',
+        [
+            'disabled' => get_string('watermarkmode_disabled', 'tiny_imageia'),
+            'optional_off' => get_string('watermarkmode_optional_off', 'tiny_imageia'),
+            'optional_on' => get_string('watermarkmode_optional_on', 'tiny_imageia'),
+            'forced' => get_string('watermarkmode_forced', 'tiny_imageia'),
+        ]
+    ));
+
+    $settings->add(new admin_setting_configtext(
+        'tiny_imageia/watermarktext',
+        get_string('watermarktext', 'tiny_imageia'),
+        get_string('watermarktext_desc', 'tiny_imageia'),
+        '',
+        PARAM_TEXT,
+        60
+    ));
 }
